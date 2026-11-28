@@ -1,0 +1,57 @@
+
+package com.inkflow.controller;
+
+import com.inkflow.dto.ArticleResponse;
+import com.inkflow.service.EditorService;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/editor")
+public class EditorController {
+
+    private final EditorService editorService;
+
+    public EditorController(EditorService editorService) {
+        this.editorService = editorService;
+    }
+
+    // View all submitted articles
+    @GetMapping("/articles")
+    public List<ArticleResponse> getSubmittedArticles() {
+        return editorService.getSubmittedArticles();
+    }
+
+    // View a particular article
+    @GetMapping("/articles/{id}")
+    public ArticleResponse getArticle(@PathVariable Long id) {
+        return editorService.getArticle(id);
+    }
+
+    // Start reviewing an article
+    @PostMapping("/articles/{id}/review")
+    public ArticleResponse startReview(@PathVariable Long id) {
+        return editorService.startReview(id);
+    }
+
+    // Request revisions from the author
+    @PostMapping("/articles/{id}/request-revision")
+    public ArticleResponse requestRevision(@PathVariable Long id) {
+        return editorService.requestRevision(id);
+    }
+
+    // Approve article for publisher review
+    @PostMapping("/articles/{id}/approve")
+    public ArticleResponse approveArticle(@PathVariable Long id) {
+        return editorService.approveArticle(id);
+    }
+
+    // Reject article
+    @PostMapping("/articles/{id}/reject")
+    public ArticleResponse rejectArticle(@PathVariable Long id) {
+        return editorService.rejectArticle(id);
+    }
+}
