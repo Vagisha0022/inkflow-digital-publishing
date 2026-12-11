@@ -12,6 +12,7 @@ import com.inkflow.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -58,23 +59,6 @@ public class ArticleService {
                 .toList();
     }
 
-    private ArticleResponse mapToResponse(Article article) {
-
-        ArticleResponse response = new ArticleResponse();
-
-        response.setId(article.getId());
-        response.setTitle(article.getTitle());
-        response.setSubtitle(article.getSubtitle());
-        response.setContent(article.getContent());
-        response.setStatus(article.getStatus());
-        response.setAuthorEmail(article.getAuthor().getEmail());
-        response.setCreatedAt(article.getCreatedAt());
-        response.setUpdatedAt(article.getUpdatedAt());
-        response.setSubmittedAt(article.getSubmittedAt());
-
-        return response;
-    }
-
     @Transactional
     public ArticleResponse updateArticle(
             Long articleId, ArticleRequest request, String email) {
@@ -86,8 +70,10 @@ public class ArticleService {
                 .findByIdAndAuthorId(articleId, author.getId())
                 .orElseThrow(() -> new RuntimeException("Article not found"));
 
-        if (article.getStatus() != ArticleStatus.DRAFT) {
-            throw new RuntimeException("Only draft articles can be edited");
+        if (article.getStatus() != ArticleStatus.DRAFT &&
+                article.getStatus() != ArticleStatus.REVISION_REQUESTED) {
+            throw new RuntimeException(
+                    "Only draft or revision-requested articles can be edited");
         }
 
         article.setTitle(request.getTitle());
@@ -126,18 +112,49 @@ public class ArticleService {
                 .findByIdAndAuthorId(articleId, author.getId())
                 .orElseThrow(() -> new RuntimeException("Article not found"));
 
-        if (article.getStatus() != ArticleStatus.DRAFT) {
-            throw new RuntimeException("Only draft articles can be submitted");
+        if (article.getStatus() != ArticleStatus.DRAFT &&
+                article.getStatus() != ArticleStatus.REVISION_REQUESTED) {
+            throw new RuntimeException(
+                    "Only draft or revision-requested articles can be submitted");
         }
 
         article.setStatus(ArticleStatus.SUBMITTED);
-        article.setSubmittedAt(java.time.LocalDateTime.now());
+        article.setSubmittedAt(LocalDateTime.now());
+        article.setRevisionFeedback(null);
 
         Article savedArticle = articleRepository.save(article);
 
         return mapToResponse(savedArticle);
     }
 
+    private ArticleResponse mapToResponse(Article article) {
 
+        ArticleResponse response = new ArticleResponse();
 
+        response.setId(article.getId());
+        response.setTitle(article.getTitle());
+        response.setSubtitle(article.getSubtitle());
+        response.setContent(article.getContent());
+        response.setStatus(article.getStatus());
+
+        response.setAuthorEmail(article.getAuthor().getEmail());
+
+        response.setEditorEmail(
+                article.getEditor() != null
+                        ? article.getEditor().getEmail()
+                        : null
+        );
+
+        response.setRevisionFeedback(article.getRevisionFeedback());
+
+        response.setCreatedAt(article.getCreatedAt());
+        response.setUpdatedAt(article.getUpdatedAt());
+        response.setSubmittedAt(article.getSubmittedAt());
+        response.setReviewedAt(article.getReviewedAt());
+
+        response.setScheduledAt(article.getScheduledAt());
+        response.setPublishedAt(article.getPublishedAt());
+
+        return response;
+    }
 }

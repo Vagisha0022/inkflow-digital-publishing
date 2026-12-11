@@ -16,8 +16,17 @@ public class ArticleResponse {
     private String subtitle;
     private String content;
     private ArticleStatus status;
+
     private String authorEmail;
+    private String editorEmail;
+
+    private String revisionFeedback;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime submittedAt;
+    private LocalDateTime reviewedAt;
+
+    private LocalDateTime scheduledAt;
+    private LocalDateTime publishedAt;
 }

@@ -2,7 +2,10 @@
 package com.inkflow.controller;
 
 import com.inkflow.dto.ArticleResponse;
+import com.inkflow.dto.RevisionRequest;
 import com.inkflow.service.EditorService;
+
+import jakarta.validation.Valid;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -33,14 +36,20 @@ public class EditorController {
 
     // Start reviewing an article
     @PostMapping("/articles/{id}/review")
-    public ArticleResponse startReview(@PathVariable Long id) {
-        return editorService.startReview(id);
+    public ArticleResponse startReview(
+            @PathVariable Long id,
+            Authentication authentication) {
+
+        return editorService.startReview(id, authentication.getName());
     }
 
-    // Request revisions from the author
+    // Request revisions with feedback
     @PostMapping("/articles/{id}/request-revision")
-    public ArticleResponse requestRevision(@PathVariable Long id) {
-        return editorService.requestRevision(id);
+    public ArticleResponse requestRevision(
+            @PathVariable Long id,
+            @Valid @RequestBody RevisionRequest request) {
+
+        return editorService.requestRevision(id, request.getFeedback());
     }
 
     // Approve article for publisher review

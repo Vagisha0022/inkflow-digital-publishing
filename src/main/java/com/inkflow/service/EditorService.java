@@ -3,21 +3,29 @@ package com.inkflow.service;
 
 import com.inkflow.dto.ArticleResponse;
 import com.inkflow.entity.Article;
+import com.inkflow.entity.User;
 import com.inkflow.enums.ArticleStatus;
 import com.inkflow.repository.ArticleRepository;
+import com.inkflow.repository.UserRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 public class EditorService {
 
     private final ArticleRepository articleRepository;
+    private final UserRepository userRepository;
 
-    public EditorService(ArticleRepository articleRepository) {
+    public EditorService(
+            ArticleRepository articleRepository,
+            UserRepository userRepository) {
+
         this.articleRepository = articleRepository;
+        this.userRepository = userRepository;
     }
 
     // View all submitted articles
@@ -42,23 +50,29 @@ public class EditorService {
 
     // Start reviewing an article
     @Transactional
-    public ArticleResponse startReview(Long id) {
+    public ArticleResponse startReview(Long id, String editorEmail) {
 
         Article article = articleRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Article not found"));
 
         if (article.getStatus() != ArticleStatus.SUBMITTED) {
-            throw new RuntimeException("Only submitted articles can be reviewed");
+            throw new RuntimeException(
+                    "Only submitted articles can be reviewed");
         }
 
+        User editor = userRepository.findByEmail(editorEmail)
+                .orElseThrow(() -> new RuntimeException("Editor not found"));
+
+        article.setEditor(editor);
+        article.setReviewedAt(LocalDateTime.now());
         article.setStatus(ArticleStatus.UNDER_REVIEW);
 
         return mapToResponse(articleRepository.save(article));
     }
 
-    // Request revisions from the author
+    // Request revisions with feedback
     @Transactional
-    public ArticleResponse requestRevision(Long id) {
+    public ArticleResponse requestRevision(Long id, String feedback) {
 
         Article article = articleRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Article not found"));
@@ -67,6 +81,11 @@ public class EditorService {
             throw new RuntimeException("Article must be under review");
         }
 
+        if (feedback == null || feedback.isBlank()) {
+            throw new RuntimeException("Revision feedback cannot be empty");
+        }
+
+        article.setRevisionFeedback(feedback);
         article.setStatus(ArticleStatus.REVISION_REQUESTED);
 
         return mapToResponse(articleRepository.save(article));
@@ -114,10 +133,22 @@ public class EditorService {
         response.setSubtitle(article.getSubtitle());
         response.setContent(article.getContent());
         response.setStatus(article.getStatus());
+
         response.setAuthorEmail(article.getAuthor().getEmail());
+
+        if (article.getEditor() != null) {
+            response.setEditorEmail(article.getEditor().getEmail());
+        }
+
+        response.setRevisionFeedback(article.getRevisionFeedback());
+
         response.setCreatedAt(article.getCreatedAt());
         response.setUpdatedAt(article.getUpdatedAt());
         response.setSubmittedAt(article.getSubmittedAt());
+        response.setReviewedAt(article.getReviewedAt());
+
+        response.setScheduledAt(article.getScheduledAt());
+        response.setPublishedAt(article.getPublishedAt());
 
         return response;
     }

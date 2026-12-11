@@ -1,0 +1,46 @@
+
+package com.inkflow.controller;
+
+import com.inkflow.dto.ArticleResponse;
+import com.inkflow.service.PublisherService;
+
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/publisher")
+public class PublisherController {
+
+    private final PublisherService publisherService;
+
+    public PublisherController(PublisherService publisherService) {
+        this.publisherService = publisherService;
+    }
+
+    // View all editor-approved articles
+    @GetMapping("/articles")
+    public List<ArticleResponse> getApprovedArticles() {
+        return publisherService.getApprovedArticles();
+    }
+
+    // Schedule an article
+    @PostMapping("/articles/{id}/schedule")
+    public ArticleResponse scheduleArticle(
+            @PathVariable Long id,
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            LocalDateTime scheduledAt) {
+
+        return publisherService.scheduleArticle(id, scheduledAt);
+    }
+
+    // Publish an article
+    @PostMapping("/articles/{id}/publish")
+    public ArticleResponse publishArticle(@PathVariable Long id) {
+        return publisherService.publishArticle(id);
+    }
+}
