@@ -52,6 +52,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // Check whether Bearer token exists
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            logger.warn("No Bearer token received for {} {}",
+                    request.getMethod(), request.getRequestURI());
             filterChain.doFilter(request, response);
             return;
         }
@@ -97,6 +99,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     // Store authentication in Spring Security
                     SecurityContextHolder.getContext()
                             .setAuthentication(authentication);
+
+                    logger.info("JWT accepted for {} {} with role {}",
+                            request.getMethod(), request.getRequestURI(), user.getRole());
+                } else {
+                    logger.warn("JWT principal rejected for {} {} (userFound={}, active={})",
+                            request.getMethod(), request.getRequestURI(),
+                            user != null, user != null && user.isActive());
                 }
             }
 

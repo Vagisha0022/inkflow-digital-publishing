@@ -1,3 +1,4 @@
+
 package com.inkflow.entity;
 
 import com.inkflow.enums.Role;
@@ -9,27 +10,39 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name ="users")
+@Table(name = "users")
 @Getter
 @Setter
 @NoArgsConstructor
 public class User {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(nullable = false,length=100)
+
+    @Column(nullable = false, length = 100)
     private String fullName;
-    @Column(nullable = false,unique = true, length=150)
+
+    @Column(nullable = false, unique = true, length = 150)
     private String email;
-    @Column(nullable = false,length=255)
+
+    @Column(nullable = false, length = 255)
     private String password;
+
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false,length=20)
+    @Column(nullable = false, length = 20)
     private Role role;
-    @Column(nullable = false,updatable=false)
+
+    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
     @Column(nullable = false)
-    private  boolean active = true;
+    private boolean active = true;
+
+    // Yearly premium subscription details
+    private LocalDateTime subscriptionStartedAt;
+
+    private LocalDateTime subscriptionExpiresAt;
 
     @PrePersist
     protected void onCreate() {

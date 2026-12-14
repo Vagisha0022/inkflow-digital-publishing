@@ -12,6 +12,16 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(FreeArticleLimitException.class)
+    public ResponseEntity<Map<String, String>> handleFreeArticleLimit(
+            FreeArticleLimitException ex) {
+
+        Map<String, String> response = new HashMap<>();
+        response.put("message", ex.getMessage());
+
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+    }
+
     @ExceptionHandler(ArticlePublishConflictException.class)
     public ResponseEntity<Map<String, String>> handleArticlePublishConflict(
             ArticlePublishConflictException ex) {
