@@ -245,3 +245,14 @@
     padding: 50px 25px;
   }
 }
+.register-link a {
+  color: #c69c54;
+  text-decoration: none;
+  font-weight: bold;
+  transition: color 0.3s ease;
+}
+
+.register-link a:hover {
+  color: #173b30;
+  text-decoration: underline;
+}

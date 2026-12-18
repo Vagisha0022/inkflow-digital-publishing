@@ -1,15 +1,58 @@
 
 import { useState } from "react";
 import "../styles/Login.css";
+import { Link, useNavigate } from "react-router-dom";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Login details:", { email, password });
+
+    setError("");
+    setLoading(true);
+
+    try {
+      const response = await fetch(
+        "http://192.168.208.1:8080/api/auth/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ email, password }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Invalid email or password");
+      }
+
+      // Save login details for future API requests
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("userId", data.userId);
+      localStorage.setItem("email", data.email);
+      localStorage.setItem("role", data.role);
+
+      if (data.role === "READER") {
+  navigate("/reader-dashboard");
+} else {
+  alert("Login successful! Your dashboard is coming soon.");
+}
+
+    } catch (err) {
+      setError(err.message || "Unable to connect to server");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -88,13 +131,19 @@ function Login() {
               <a href="#forgot-password">Forgot password?</a>
             </div>
 
-            <button type="submit" className="login-button">
-              Sign in
+            <button
+              type="submit"
+              className="login-button"
+              disabled={loading}
+            >
+              {loading ? "Signing in..." : "Sign in"}
             </button>
           </form>
 
-          <p className="signup-text">
-            Don't have an account? <a href="#register">Create account</a>
+          {error && <p className="error-message">{error}</p>}
+
+          <p className="register-link">
+            Don't have an account? <Link to="/register">Sign up</Link>
           </p>
         </div>
       </div>
