@@ -32,7 +32,15 @@ public class EditorService {
     @Transactional(readOnly = true)
     public List<ArticleResponse> getSubmittedArticles() {
 
-        return articleRepository.findByStatus(ArticleStatus.SUBMITTED)
+        return articleRepository.findEditorialArticlesByStatus(ArticleStatus.SUBMITTED)
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ArticleResponse> getArticlesByStatus(ArticleStatus status) {
+        return articleRepository.findEditorialArticlesByStatus(status)
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
@@ -42,7 +50,7 @@ public class EditorService {
     @Transactional(readOnly = true)
     public ArticleResponse getArticle(Long id) {
 
-        Article article = articleRepository.findById(id)
+        Article article = articleRepository.findEditorialArticleById(id)
                 .orElseThrow(() -> new RuntimeException("Article not found"));
 
         return mapToResponse(article);
@@ -52,7 +60,7 @@ public class EditorService {
     @Transactional
     public ArticleResponse startReview(Long id, String editorEmail) {
 
-        Article article = articleRepository.findById(id)
+        Article article = articleRepository.findEditorialArticleById(id)
                 .orElseThrow(() -> new RuntimeException("Article not found"));
 
         if (article.getStatus() != ArticleStatus.SUBMITTED) {
@@ -74,7 +82,7 @@ public class EditorService {
     @Transactional
     public ArticleResponse requestRevision(Long id, String feedback) {
 
-        Article article = articleRepository.findById(id)
+        Article article = articleRepository.findEditorialArticleById(id)
                 .orElseThrow(() -> new RuntimeException("Article not found"));
 
         if (article.getStatus() != ArticleStatus.UNDER_REVIEW) {
@@ -95,7 +103,7 @@ public class EditorService {
     @Transactional
     public ArticleResponse approveArticle(Long id) {
 
-        Article article = articleRepository.findById(id)
+        Article article = articleRepository.findEditorialArticleById(id)
                 .orElseThrow(() -> new RuntimeException("Article not found"));
 
         if (article.getStatus() != ArticleStatus.UNDER_REVIEW) {
@@ -111,7 +119,7 @@ public class EditorService {
     @Transactional
     public ArticleResponse rejectArticle(Long id) {
 
-        Article article = articleRepository.findById(id)
+        Article article = articleRepository.findEditorialArticleById(id)
                 .orElseThrow(() -> new RuntimeException("Article not found"));
 
         if (article.getStatus() != ArticleStatus.UNDER_REVIEW) {

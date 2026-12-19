@@ -4,6 +4,7 @@ package com.inkflow.controller;
 import com.inkflow.dto.RegisterRequest;
 import com.inkflow.dto.LoginRequest;
 import com.inkflow.dto.LoginResponse;
+import com.inkflow.dto.UserProfileResponse;
 import com.inkflow.service.UserService;
 
 import jakarta.validation.Valid;
@@ -49,14 +50,7 @@ public class UserController {
 
     // Get authenticated user's profile
     @GetMapping("/profile")
-    public ResponseEntity<Map<String, String>> getProfile(
-            Authentication authentication) {
-
-        return ResponseEntity.ok(
-                Map.of(
-                        "email", authentication.getName(),
-                        "message", "You are authenticated!"
-                )
-        );
+    public ResponseEntity<UserProfileResponse> getProfile(Authentication authentication) {
+        return ResponseEntity.ok(userService.getProfile(authentication.getName()));
     }
 }

@@ -71,9 +71,10 @@ public class ArticleService {
                 .orElseThrow(() -> new RuntimeException("Article not found"));
 
         if (article.getStatus() != ArticleStatus.DRAFT &&
-                article.getStatus() != ArticleStatus.REVISION_REQUESTED) {
+                article.getStatus() != ArticleStatus.REVISION_REQUESTED &&
+                article.getStatus() != ArticleStatus.REJECTED) {
             throw new RuntimeException(
-                    "Only draft or revision-requested articles can be edited");
+                    "Only draft, rejected or revision-requested articles can be edited");
         }
 
         article.setTitle(request.getTitle());
@@ -113,9 +114,10 @@ public class ArticleService {
                 .orElseThrow(() -> new RuntimeException("Article not found"));
 
         if (article.getStatus() != ArticleStatus.DRAFT &&
-                article.getStatus() != ArticleStatus.REVISION_REQUESTED) {
+                article.getStatus() != ArticleStatus.REVISION_REQUESTED &&
+                article.getStatus() != ArticleStatus.REJECTED) {
             throw new RuntimeException(
-                    "Only draft or revision-requested articles can be submitted");
+                    "Only draft, rejected or revision-requested articles can be submitted");
         }
 
         article.setStatus(ArticleStatus.SUBMITTED);

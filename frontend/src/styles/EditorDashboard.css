@@ -1,0 +1,244 @@
+.editor-dashboard {
+  display: flex;
+  min-height: 100vh;
+  background: #f1efe7;
+  color: #173b30;
+  font-family: Arial, sans-serif;
+}
+.editor-dashboard *, .editor-dashboard *::before, .editor-dashboard *::after {
+  box-sizing: border-box;
+}
+.editor-sidebar {
+  width: 250px;
+  flex-shrink: 0;
+  min-height: 100vh;
+  padding: 30px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #102b25;
+  color: #f8f5ed;
+}
+.editor-sidebar h2 {
+  margin: 0;
+  color: #f8f5ed;
+  font-size: 26px;
+  letter-spacing: -.6px;
+}
+.editor-sidebar p {
+  margin: 40px 0 10px;
+  color: #c2beae;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.8px;
+}
+.editor-sidebar button {
+  padding: 13px 14px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #e7e4d8;
+  text-align: left;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.editor-sidebar button:hover, .editor-sidebar button.active {
+  background: #24473b;
+  color: #e0b66c;
+}
+.editor-sidebar .editor-logout {
+  margin-top: auto;
+  border-color: #567064;
+}
+.editor-main {
+  flex: 1;
+  min-width: 0;
+  padding: clamp(22px, 4vw, 48px);
+}
+.editor-main h1 {
+  margin: 0 0 26px;
+  color: #173b30;
+  font-size: 30px;
+  letter-spacing: -.7px;
+}
+.editor-main h2, .editor-article-card h3 {
+  color: #173b30;
+  font-family: Georgia, serif;
+}
+.editor-welcome {
+  padding: clamp(25px, 4vw, 48px);
+  border-radius: 18px;
+  background: linear-gradient(115deg, #173b30, #285343);
+  color: #f8f5ed;
+  box-shadow: 0 8px 24px rgba(16,43,37,.1);
+}
+.editor-welcome h2 {
+  margin: 0 0 12px;
+  color: #f8f5ed;
+  font-size: clamp(25px, 3vw, 36px);
+}
+.editor-welcome p { line-height: 1.6; }
+.editor-welcome h3 {
+  display: inline-block;
+  margin: 12px 0 0;
+  padding: 10px 15px;
+  border: 1px solid #668071;
+  border-radius: 9px;
+  color: #f2cf8b;
+  font-size: 16px;
+}
+.editor-article-card, .editor-article-details {
+  padding: clamp(20px, 3vw, 34px);
+  margin: 16px 0;
+  border: 1px solid #e1dccc;
+  border-radius: 16px;
+  background: #fffdf8;
+  box-shadow: 0 6px 20px rgba(16,43,37,.06);
+  overflow-wrap: anywhere;
+}
+.editor-article-card h3, .editor-article-details h2 {
+  margin: 0 0 12px;
+  font-size: 24px;
+}
+.editor-article-card p, .editor-article-details p, .editor-article-details h4 {
+  color: #65736b;
+  line-height: 1.6;
+}
+.editor-article-content {
+  margin-top: 24px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  color: #33483e;
+}
+.editor-main button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #173b30;
+  color: #fffdf8;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.editor-main button:hover { background: #285343; }
+.editor-dashboard button:focus-visible { outline: 2px solid #c69c54; outline-offset: 3px; }
+.editor-article-details hr { border: 0; border-top: 1px solid #e1dccc; }
+@media (max-width: 700px) {
+  .editor-dashboard { flex-direction: column; }
+  .editor-sidebar { width: 100%; min-height: auto; padding: 18px; gap: 6px; }
+  .editor-sidebar p { margin: 8px 0; }
+  .editor-sidebar .editor-logout { margin-top: 4px; }
+  .editor-main { padding: 20px; }
+}
+
+/* Keep actions separated from article text. */
+.editor-article-details > button {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 24px;
+}
+.editor-article-card > button {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 14px;
+}
+.editor-main .editor-article-card > button,
+.editor-main .editor-article-details > button {
+  padding: 11px 18px;
+  line-height: 1.4;
+}
+.editor-article-card > p,
+.editor-article-details > p {
+  margin: 6px 0;
+}
+.editor-revision-section {
+  margin-top: 35px;
+  padding: 25px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.editor-revision-section h3 {
+  color: #172554;
+  margin-bottom: 10px;
+}
+
+.editor-revision-section textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 15px;
+  resize: vertical;
+  margin-top: 12px;
+}
+
+.editor-revision-section button {
+  background: #d97706;
+  color: white;
+  border: none;
+  padding: 11px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.editor-revision-section button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.editor-error {
+  color: #dc2626;
+}
+
+.editor-success {
+  color: #15803d;
+}
+.editor-revision-section {
+  margin-top: 32px;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid #ded8c8;
+  border-radius: 14px;
+  background: #f5f3ec;
+  white-space: normal;
+}
+.editor-revision-section h3 {
+  margin: 0 0 8px;
+  color: #173b30;
+  font: 700 24px Georgia, serif;
+}
+.editor-revision-section p { margin: 0 0 16px; color: #65736b; line-height: 1.5; }
+.editor-revision-section label { display: block; margin-bottom: 8px; font-weight: 600; }
+.editor-revision-section textarea {
+  display: block;
+  width: 100%;
+  min-height: 130px;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid #d4cdbb;
+  border-radius: 10px;
+  background: #fffdf8;
+  color: #173b30;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+.editor-revision-section textarea:focus { outline: 2px solid #c69c54; outline-offset: 2px; }
+.editor-revision-section .editor-character-count { margin: 6px 0 14px; text-align: right; font-size: 12px; }
+.editor-main .editor-revision-section button { padding: 11px 20px; background: #173b30; }
+.editor-main .editor-revision-section button:hover { background: #285343; }
+.editor-revision-section button:disabled { opacity: .6; cursor: not-allowed; }
+.editor-revision-section .editor-error { color: #963d30; }
+.editor-success { color: #315743; }
+
+.editor-article-card > button + button { margin-left: 10px; }
+.editor-review-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.editor-review-actions button:last-child { background: #8d4135; }
+.editor-review-actions button:last-child:hover { background: #743329; }
+@media (max-width: 480px) {
+  .editor-article-card > button + button { margin-left: 0; margin-top: 10px; }
+}

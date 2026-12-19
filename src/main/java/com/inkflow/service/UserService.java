@@ -4,6 +4,7 @@ package com.inkflow.service;
 import com.inkflow.dto.RegisterRequest;
 import com.inkflow.dto.LoginRequest;
 import com.inkflow.dto.LoginResponse;
+import com.inkflow.dto.UserProfileResponse;
 import com.inkflow.entity.User;
 import com.inkflow.enums.Role;
 import com.inkflow.exception.EmailAlreadyExistsException;
@@ -30,6 +31,12 @@ public class UserService {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+    }
+
+    public UserProfileResponse getProfile(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        return new UserProfileResponse(user.getFullName(), user.getEmail());
     }
 
     public boolean emailExists(String email) {

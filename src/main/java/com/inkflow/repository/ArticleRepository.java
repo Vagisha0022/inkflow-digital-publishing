@@ -19,6 +19,22 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
 
     List<Article> findByStatus(ArticleStatus status);
 
+    @Query("""
+            SELECT a FROM Article a
+            JOIN FETCH a.author
+            LEFT JOIN FETCH a.editor
+            WHERE a.status = :status
+            """)
+    List<Article> findEditorialArticlesByStatus(@Param("status") ArticleStatus status);
+
+    @Query("""
+            SELECT a FROM Article a
+            JOIN FETCH a.author
+            LEFT JOIN FETCH a.editor
+            WHERE a.id = :id
+            """)
+    Optional<Article> findEditorialArticleById(@Param("id") Long id);
+
     List<Article> findByStatusAndScheduledAtLessThanEqual(
             ArticleStatus status,
             LocalDateTime scheduledAt

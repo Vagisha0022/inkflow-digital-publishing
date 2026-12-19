@@ -7,12 +7,22 @@ const API_URL = `${window.location.protocol}//${window.location.hostname}:8080/a
 
 function ReaderDashboard() {
   const navigate = useNavigate();
-
   const [activeTab, setActiveTab] = useState("Home");
   const [articles, setArticles] = useState([]);
+  const [searchKeyword, setSearchKeyword] = useState("");
+  const [searchLoading, setSearchLoading] = useState(false);
   const [bookmarks, setBookmarks] = useState([]);
+  const [likedArticleList, setLikedArticleList] = useState([]);
   const [selectedArticle, setSelectedArticle] = useState(null);
+  const [comments, setComments] = useState([]);
+const [commentText, setCommentText] = useState("");
+const [commentLoading, setCommentLoading] = useState(false);
+const [commentBusy, setCommentBusy] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [likedLoading, setLikedLoading] = useState(false);
+  const [profile, setProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState("");
   const [error, setError] = useState("");
   const [dialog, setDialog] = useState(null);
   const [bookmarkBusy, setBookmarkBusy] = useState(false);
@@ -23,13 +33,18 @@ function ReaderDashboard() {
   const [likedArticles, setLikedArticles] = useState({});
   const [likeBusy, setLikeBusy] = useState({});
 
-  const userEmail = localStorage.getItem("email") || "Reader";
+  const userEmail = profile?.email || localStorage.getItem("email") || "Reader";
+  const readerName = profile?.fullName || "Reader";
+  const initials = readerName === "Reader" ? "R" : readerName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
 
-  const readerRequest = async (path, options = {}) => {
+  const readerRequest = async (path, options = {}, baseUrl = API_URL) => {
     const currentToken = localStorage.getItem("token");
-    if (!currentToken) throw new Error("Please log in again; no access token was found.");
 
-    const response = await fetch(`${API_URL}${path}`, {
+    if (!currentToken) {
+      throw new Error("Please log in again; no access token was found.");
+    }
+
+    const response = await fetch(`${baseUrl}${path}`, {
       ...options,
       headers: {
         ...(options.headers || {}),
@@ -47,9 +62,10 @@ function ReaderDashboard() {
     }
 
     if (!response.ok) {
-      const message = payload && typeof payload === "object"
-        ? (payload.message || payload.error)
-        : payload;
+      const message =
+        payload && typeof payload === "object"
+          ? payload.message || payload.error
+          : payload;
 
       throw new Error(message || `Request failed (${response.status}).`);
     }
@@ -58,9 +74,38 @@ function ReaderDashboard() {
   };
 
   useEffect(() => {
-    if (activeTab === "Explore Articles") fetchArticles();
-    if (activeTab === "Bookmarks") fetchBookmarks();
+    if (activeTab === "Explore Articles") {
+      fetchArticles();
+      fetchLikedArticles();
+    }
+
+
+    if (activeTab === "Bookmarks") {
+      fetchBookmarks();
+    }
+
+    if (activeTab === "Liked Articles") {
+      fetchLikedArticles();
+    }
   }, [activeTab]);
+
+  useEffect(() => {
+    fetchProfile();
+  }, []);
+
+  const fetchProfile = async () => {
+    setProfileLoading(true);
+    setProfileError("");
+
+    try {
+      const data = await readerRequest("/profile", {}, API_URL.replace(/\/reader$/, "/auth"));
+      setProfile(data);
+    } catch (err) {
+      setProfileError(err.message);
+    } finally {
+      setProfileLoading(false);
+    }
+  };
 
   const fetchArticles = async () => {
     setLoading(true);
@@ -69,7 +114,6 @@ function ReaderDashboard() {
     try {
       const data = await readerRequest("/articles");
       setArticles(data);
-
       // Fetch like counts for all articles.
       const counts = {};
 
@@ -90,6 +134,130 @@ function ReaderDashboard() {
       setError(err.message);
     } finally {
       setLoading(false);
+    }
+  };
+  const fetchComments = async (articleId) => {
+  try {
+    const data = await readerRequest(`/articles/${articleId}/comments`);
+    setComments(data);
+  } catch (err) {
+    setError(err.message);
+  }
+};
+const addComment = async () => {
+  if (!commentText.trim()) {
+    setError("Please enter a comment.");
+    return;
+  }
+
+  setCommentBusy(true);
+  setError("");
+
+  try {
+    await readerRequest(`/articles/${selectedArticle.id}/comments`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        content: commentText.trim(),
+      }),
+    });
+
+    setCommentText("");
+    await fetchComments(selectedArticle.id);
+    setNotice("");
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setCommentBusy(false);
+  }
+};
+const deleteComment = async (commentId) => {
+  setCommentBusy(true);
+  setError("");
+
+  try {
+    await readerRequest(`/articles/comments/${commentId}`, {
+      method: "DELETE",
+    });
+
+    await fetchComments(selectedArticle.id);
+    setNotice("Comment deleted successfully.");
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setCommentBusy(false);
+  }
+};
+
+const searchArticles = async () => {
+  if (!searchKeyword.trim()) {
+    await fetchArticles();
+    return;
+  }
+
+  setSearchLoading(true);
+  setError("");
+
+  try {
+    const data = await readerRequest(
+      `/search?keyword=${encodeURIComponent(searchKeyword.trim())}`
+    );
+
+    setArticles(data);
+
+    // Fetch like counts for the search results.
+    const counts = {};
+
+    await Promise.all(
+      data.map(async (article) => {
+        try {
+          counts[article.id] = await readerRequest(
+            `/articles/${article.id}/likes`
+          );
+        } catch {
+          counts[article.id] = 0;
+        }
+      })
+    );
+
+    setLikeCounts((previous) => ({
+      ...previous,
+      ...counts,
+    }));
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setSearchLoading(false);
+  }
+};
+
+
+  const fetchLikedArticles = async () => {
+    setLikedLoading(true);
+    setError("");
+
+    try {
+      const data = await readerRequest("/liked-articles");
+
+      setLikedArticleList(data);
+
+      // Mark all articles returned by the backend as liked.
+      const likedStatus = {};
+
+      data.forEach((article) => {
+        likedStatus[article.id] = true;
+      });
+
+      setLikedArticles((previous) => ({
+        ...previous,
+        ...likedStatus,
+      }));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLikedLoading(false);
     }
   };
 
@@ -115,6 +283,7 @@ function ReaderDashboard() {
     try {
       const data = await readerRequest(`/articles/${articleId}`);
       setSelectedArticle(data);
+      await fetchComments(articleId);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -132,7 +301,9 @@ function ReaderDashboard() {
 
       setNotice("Article added to bookmarks.");
 
-      if (activeTab === "Bookmarks") await fetchBookmarks();
+      if (activeTab === "Bookmarks") {
+        await fetchBookmarks();
+      }
 
       return true;
     } catch (err) {
@@ -166,9 +337,10 @@ function ReaderDashboard() {
     setError("");
 
     try {
-      const succeeded = dialog.type === "add"
-        ? await addBookmark(dialog.articleId)
-        : await removeBookmark(dialog.articleId);
+      const succeeded =
+        dialog.type === "add"
+          ? await addBookmark(dialog.articleId)
+          : await removeBookmark(dialog.articleId);
 
       if (succeeded) setDialog(null);
     } finally {
@@ -180,7 +352,11 @@ function ReaderDashboard() {
   const likeArticle = async (articleId) => {
     if (likeBusy[articleId]) return;
 
-    setLikeBusy((previous) => ({ ...previous, [articleId]: true }));
+    setLikeBusy((previous) => ({
+      ...previous,
+      [articleId]: true,
+    }));
+
     setError("");
 
     try {
@@ -213,7 +389,11 @@ function ReaderDashboard() {
   const unlikeArticle = async (articleId) => {
     if (likeBusy[articleId]) return;
 
-    setLikeBusy((previous) => ({ ...previous, [articleId]: true }));
+    setLikeBusy((previous) => ({
+      ...previous,
+      [articleId]: true,
+    }));
+
     setError("");
 
     try {
@@ -230,6 +410,11 @@ function ReaderDashboard() {
         ...previous,
         [articleId]: Math.max(0, (previous[articleId] || 0) - 1),
       }));
+
+      // Remove the article from the Liked Articles list.
+      setLikedArticleList((previous) =>
+        previous.filter((article) => article.id !== articleId)
+      );
 
       setNotice("You removed your like.");
     } catch (err) {
@@ -261,7 +446,6 @@ function ReaderDashboard() {
 
   return (
     <div className="reader-dashboard">
-
       <aside className="reader-sidebar">
         <div className="reader-brand">
           <span className="reader-brand-icon">I</span>
@@ -271,10 +455,18 @@ function ReaderDashboard() {
         <p className="sidebar-heading">MENU</p>
 
         <nav className="reader-nav">
-          {["Home", "Explore Articles", "Bookmarks", "Liked Articles", "My Profile"].map((tab) => (
+          {[
+            "Home",
+            "Explore Articles",
+            "Bookmarks",
+            "Liked Articles",
+            "My Profile",
+          ].map((tab) => (
             <button
               key={tab}
-              className={activeTab === tab ? "nav-item active" : "nav-item"}
+              className={
+                activeTab === tab ? "nav-item active" : "nav-item"
+              }
               onClick={() => changeTab(tab)}
             >
               {tab === "Home" && "⌂"}
@@ -293,7 +485,6 @@ function ReaderDashboard() {
       </aside>
 
       <main className="reader-main">
-
         <header className="reader-header">
           <div>
             <p className="reader-header-label">READER SPACE</p>
@@ -302,10 +493,11 @@ function ReaderDashboard() {
 
           <div className="reader-user">
             <div className="reader-avatar">
-              {userEmail.charAt(0).toUpperCase()}
+              {initials}
             </div>
+
             <div>
-              <strong>Reader</strong>
+              <strong>{readerName}</strong>
               <p>{userEmail}</p>
             </div>
           </div>
@@ -328,26 +520,37 @@ function ReaderDashboard() {
         )}
 
         <section className="reader-content">
-
-          {!selectedArticle && (
+          {!selectedArticle && activeTab !== "My Profile" && (
             <div className="section-heading">
               <div>
                 <p className="reader-header-label">YOUR READING SPACE</p>
-                <h2>{activeTab === "Home" ? "Your Library" : activeTab}</h2>
+                <h2>
+                  {activeTab === "Home" ? "Your Library" : activeTab}
+                </h2>
               </div>
             </div>
           )}
 
-          {notice && <p className="bookmark-message" role="status">{notice}</p>}
-          {error && <p className="error-message" role="alert">{error}</p>}
+          {notice && (
+            <p className="bookmark-message" role="status">
+              {notice}
+            </p>
+          )}
+
+          {error && (
+            <p className="error-message" role="alert">
+              {error}
+            </p>
+          )}
 
           {activeTab === "Home" && !selectedArticle && (
             <div className="reader-cards">
-
               <div className="reader-card">
                 <span className="reader-card-icon">⌕</span>
                 <h3>Explore Articles</h3>
-                <p>Discover interesting stories from different authors.</p>
+                <p>
+                  Discover interesting stories from different authors.
+                </p>
                 <button onClick={() => changeTab("Explore Articles")}>
                   Explore →
                 </button>
@@ -356,7 +559,9 @@ function ReaderDashboard() {
               <div className="reader-card">
                 <span className="reader-card-icon">♧</span>
                 <h3>Bookmarks</h3>
-                <p>Find the stories you saved for later reading.</p>
+                <p>
+                  Find the stories you saved for later reading.
+                </p>
                 <button onClick={() => changeTab("Bookmarks")}>
                   View Bookmarks →
                 </button>
@@ -365,17 +570,59 @@ function ReaderDashboard() {
               <div className="reader-card">
                 <span className="reader-card-icon">♡</span>
                 <h3>Liked Articles</h3>
-                <p>Revisit the articles you enjoyed reading.</p>
+                <p>
+                  Revisit the articles you enjoyed reading.
+                </p>
                 <button onClick={() => changeTab("Liked Articles")}>
                   View Likes →
                 </button>
               </div>
-
             </div>
           )}
 
           {activeTab === "Explore Articles" && !selectedArticle && (
             <>
+
+              <form
+                className="article-search"
+                role="search"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!searchLoading) searchArticles();
+                }}
+              >
+                <label htmlFor="article-search-input">Search articles</label>
+                <div className="article-search-controls">
+                  <div className="article-search-field">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      <circle cx="10.5" cy="10.5" r="6.5" />
+                      <path d="m16 16 4.5 4.5" />
+                    </svg>
+                    <input
+                      id="article-search-input"
+                      type="search"
+                      placeholder="Search by title or keyword"
+                      value={searchKeyword}
+                      onChange={(event) => setSearchKeyword(event.target.value)}
+                    />
+                  </div>
+                  <button className="article-search-submit" type="submit" disabled={searchLoading}>
+                    {searchLoading ? "Searching..." : "Search"}
+                  </button>
+                  <button
+                    className="article-search-clear"
+                    type="button"
+                    disabled={searchLoading || !searchKeyword}
+                    onClick={() => {
+                      setSearchKeyword("");
+                      fetchArticles();
+                    }}
+                  >
+                    Clear
+                  </button>
+                </div>
+              </form>
+
               {loading && <p>Loading articles...</p>}
 
               {!loading && !error && articles.length === 0 && (
@@ -383,50 +630,58 @@ function ReaderDashboard() {
               )}
 
               <div className="reader-cards">
-                {!loading && articles.map((article) => (
-                  <div className="reader-card" key={article.id}>
-                    <h3>{article.title}</h3>
-                    <p>{article.subtitle || "Discover this story on InkFlow."}</p>
-                    <p>By: {article.authorEmail}</p>
+                {!loading &&
+                  articles.map((article) => (
+                    <div className="reader-card" key={article.id}>
+                      <h3>{article.title}</h3>
+                      <p>
+                        {article.subtitle ||
+                          "Discover this story on InkFlow."}
+                      </p>
+                      <p>By: {article.authorEmail}</p>
 
-                    <p className="like-count">
-                      ♥ {likeCounts[article.id] ?? 0} Likes
-                    </p>
+                      <p className="like-count">
+                        ♥ {likeCounts[article.id] ?? 0} Likes
+                      </p>
 
-                    <div className="article-actions">
-                      <button onClick={() => fetchArticle(article.id)}>
-                        Read Article →
-                      </button>
+                      <div className="article-actions">
+                        <button onClick={() => fetchArticle(article.id)}>
+                          Read Article →
+                        </button>
 
-                      <button
-                        onClick={() =>
-                          setDialog({
-                            type: "add",
-                            articleId: article.id,
-                          })
-                        }
-                      >
-                        ♧ Bookmark Article
-                      </button>
+                        <button
+                          onClick={() =>
+                            setDialog({
+                              type: "add",
+                              articleId: article.id,
+                            })
+                          }
+                        >
+                          ♧ Bookmark Article
+                        </button>
 
-                      <button
-                        className={likedArticles[article.id] ? "liked-button" : "like-button"}
-                        disabled={likeBusy[article.id]}
-                        onClick={() =>
-                          likedArticles[article.id]
-                            ? unlikeArticle(article.id)
-                            : likeArticle(article.id)
-                        }
-                      >
-                        {likeBusy[article.id]
-                          ? "Please wait..."
-                          : likedArticles[article.id]
-                            ? "♥ Unlike"
-                            : "♡ Like"}
-                      </button>
+                        <button
+                          className={
+                            likedArticles[article.id]
+                              ? "liked-button"
+                              : "like-button"
+                          }
+                          disabled={likeBusy[article.id]}
+                          onClick={() =>
+                            likedArticles[article.id]
+                              ? unlikeArticle(article.id)
+                              : likeArticle(article.id)
+                          }
+                        >
+                          {likeBusy[article.id]
+                            ? "Please wait..."
+                            : likedArticles[article.id]
+                              ? "♥ Unlike"
+                              : "♡ Like"}
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
               </div>
             </>
           )}
@@ -452,37 +707,104 @@ function ReaderDashboard() {
               )}
 
               <div className="reader-cards">
-                {!loading && bookmarks.map((bookmark) => (
-                  <div className="reader-card" key={bookmark.articleId}>
-                    <h3>{bookmark.title}</h3>
-                    <p>{bookmark.subtitle}</p>
-                    <p>By: {bookmark.authorEmail}</p>
+                {!loading &&
+                  bookmarks.map((bookmark) => (
+                    <div
+                      className="reader-card"
+                      key={bookmark.articleId}
+                    >
+                      <h3>{bookmark.title}</h3>
+                      <p>{bookmark.subtitle}</p>
+                      <p>By: {bookmark.authorEmail}</p>
 
-                    <div className="article-actions">
-                      <button onClick={() => fetchArticle(bookmark.articleId)}>
-                        Read Article →
-                      </button>
+                      <div className="article-actions">
+                        <button
+                          onClick={() =>
+                            fetchArticle(bookmark.articleId)
+                          }
+                        >
+                          Read Article →
+                        </button>
 
-                      <button
-                        onClick={() =>
-                          setDialog({
-                            type: "remove",
-                            articleId: bookmark.articleId,
-                          })
-                        }
-                      >
-                        Remove Bookmark
-                      </button>
+                        <button
+                          onClick={() =>
+                            setDialog({
+                              type: "remove",
+                              articleId: bookmark.articleId,
+                            })
+                          }
+                        >
+                          Remove Bookmark
+                        </button>
+                      </div>
                     </div>
+                  ))}
+              </div>
+            </>
+          )}
+
+          {/* Liked Articles */}
+          {activeTab === "Liked Articles" && !selectedArticle && (
+            <>
+              {likedLoading && <p>Loading liked articles...</p>}
+
+              {!likedLoading &&
+                !error &&
+                likedArticleList.length === 0 && (
+                  <div className="reader-placeholder">
+                    <h3>No Liked Articles Yet</h3>
+                    <p>
+                      Articles you like will appear here. Explore stories
+                      and tap the Like button to save them to this list.
+                    </p>
+
+                    <button
+                      className="explore-empty-button"
+                      onClick={() => changeTab("Explore Articles")}
+                    >
+                      Explore Articles →
+                    </button>
                   </div>
-                ))}
+                )}
+
+              <div className="reader-cards">
+                {!likedLoading &&
+                  likedArticleList.map((article) => (
+                    <div className="reader-card" key={article.id}>
+                      <h3>{article.title}</h3>
+
+                      <p>
+                        {article.subtitle ||
+                          "Discover this story on InkFlow."}
+                      </p>
+
+                      <p>By: {article.authorEmail}</p>
+
+                      <div className="article-actions">
+                        <button
+                          onClick={() => fetchArticle(article.id)}
+                        >
+                          Read Article →
+                        </button>
+
+                        <button
+                          className="liked-button"
+                          disabled={likeBusy[article.id]}
+                          onClick={() => unlikeArticle(article.id)}
+                        >
+                          {likeBusy[article.id]
+                            ? "Please wait..."
+                            : "♥ Unlike"}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
               </div>
             </>
           )}
 
           {selectedArticle && (
             <div className="reader-placeholder article-detail">
-
               <button
                 className="back-button"
                 onClick={() => setSelectedArticle(null)}
@@ -499,27 +821,99 @@ function ReaderDashboard() {
               <p>By: {selectedArticle.authorEmail}</p>
 
               <p>
-                Published: {selectedArticle.publishedAt
-                  ? new Date(selectedArticle.publishedAt).toLocaleDateString()
+                Published:{" "}
+                {selectedArticle.publishedAt
+                  ? new Date(
+                      selectedArticle.publishedAt
+                    ).toLocaleDateString()
                   : "Date unavailable"}
               </p>
 
               <hr />
-
               <div className="article-body">
                 {selectedArticle.content}
               </div>
+              <section className="comments-section" aria-labelledby="comments-heading">
+                <div className="comments-heading">
+                  <h2 id="comments-heading">Comments</h2>
+                  <span className="comments-count">{comments.length}</span>
+                </div>
+
+                <form className="comment-composer" onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!commentBusy) addComment();
+                }}>
+                  <label htmlFor="comment-input">Write a comment</label>
+                  <textarea
+                    id="comment-input"
+                    placeholder="Share your thoughts on this article..."
+                    value={commentText}
+                    onChange={(event) => setCommentText(event.target.value)}
+                    rows="3"
+                  />
+                  <div className="comment-composer-actions">
+                    <button type="submit" disabled={commentBusy || !commentText.trim()}>
+                      {commentBusy ? "Please wait..." : "Post Comment"}
+                    </button>
+                  </div>
+                </form>
+
+                {comments.length === 0 ? (
+                  <p className="comments-empty">No comments yet. Be the first to comment!</p>
+                ) : (
+                  <div className="comments-list">
+                    {comments.map((comment) => (
+                      <article className="comment-card" key={comment.id}>
+                        <div className="comment-author">
+                          <span className="comment-avatar" aria-hidden="true">
+                            {(comment.userEmail || "?").charAt(0).toUpperCase()}
+                          </span>
+                          <div>
+                            <strong>{comment.userEmail}</strong>
+                            {comment.createdAt && (
+                              <time dateTime={comment.createdAt}>
+                                {new Date(comment.createdAt).toLocaleString()}
+                              </time>
+                            )}
+                          </div>
+                        </div>
+                        <p className="comment-content">{comment.content}</p>
+                        {comment.userEmail === userEmail && (
+                          <div className="comment-actions">
+                            <button type="button" onClick={() => deleteComment(comment.id)} disabled={commentBusy}>
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
             </div>
           )}
 
-          {["Liked Articles", "My Profile"].includes(activeTab) && (
-            <div className="reader-placeholder">
-              <h3>{activeTab}</h3>
-              <p>
-                {activeTab === "Liked Articles"
-                  ? "Your liked articles collection will be connected after we add the backend endpoint."
-                  : "This section will be connected to your InkFlow backend next."}
-              </p>
+          
+{activeTab === "My Profile" && !selectedArticle && (
+            <div className="reader-profile-card">
+              {profileLoading && <p role="status">Loading profile...</p>}
+              {profileError && (
+                <div role="alert">
+                  <p>{profileError}</p>
+                  <button className="profile-retry" onClick={fetchProfile}>Retry</button>
+                </div>
+              )}
+              {!profileLoading && !profileError && profile && (
+                <>
+                  <div className="profile-identity">
+                    <div className="profile-avatar">{initials}</div>
+                    <div>
+                      <h2>{profile.fullName || "Reader"}</h2>
+                      <p>{profile.email}</p>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -529,12 +923,20 @@ function ReaderDashboard() {
           <div
             className="dialog-overlay"
             onMouseDown={(event) => {
-              if (event.target === event.currentTarget && !bookmarkBusy) {
+              if (
+                event.target === event.currentTarget &&
+                !bookmarkBusy
+              ) {
                 setDialog(null);
               }
             }}
           >
-            <div className="bookmark-dialog" role="dialog" aria-modal="true" aria-labelledby="bookmark-dialog-title">
+            <div
+              className="bookmark-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="bookmark-dialog-title"
+            >
               <button
                 className="dialog-close"
                 aria-label="Close dialog"
@@ -545,7 +947,9 @@ function ReaderDashboard() {
               </button>
 
               <h3 id="bookmark-dialog-title">
-                {dialog.type === "add" ? "Add Bookmark?" : "Remove Bookmark?"}
+                {dialog.type === "add"
+                  ? "Add Bookmark?"
+                  : "Remove Bookmark?"}
               </h3>
 
               <p>
@@ -574,7 +978,6 @@ function ReaderDashboard() {
             </div>
           </div>
         )}
-
       </main>
     </div>
   );

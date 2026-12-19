@@ -4,6 +4,7 @@ package com.inkflow.controller;
 import com.inkflow.dto.ArticleResponse;
 import com.inkflow.dto.RevisionRequest;
 import com.inkflow.service.EditorService;
+import com.inkflow.enums.ArticleStatus;
 
 import jakarta.validation.Valid;
 
@@ -26,6 +27,21 @@ public class EditorController {
     @GetMapping("/articles")
     public List<ArticleResponse> getSubmittedArticles() {
         return editorService.getSubmittedArticles();
+    }
+
+    @GetMapping("/pending-review")
+    public List<ArticleResponse> getPendingArticles() {
+        return editorService.getArticlesByStatus(ArticleStatus.UNDER_REVIEW);
+    }
+
+    @GetMapping("/revision-requested")
+    public List<ArticleResponse> getRevisionArticles() {
+        return editorService.getArticlesByStatus(ArticleStatus.REVISION_REQUESTED);
+    }
+
+    @GetMapping("/approved")
+    public List<ArticleResponse> getApprovedArticles() {
+        return editorService.getArticlesByStatus(ArticleStatus.APPROVED);
     }
 
     // View a particular article

@@ -42,10 +42,16 @@ function Login() {
       localStorage.setItem("email", data.email);
       localStorage.setItem("role", data.role);
 
-      if (data.role === "READER") {
+     if (data.role === "READER") {
   navigate("/reader-dashboard");
+} else if (data.role === "AUTHOR") {
+  navigate("/author-dashboard");
+} else if (data.role === "EDITOR") {
+  navigate("/editor-dashboard");
+} else if (data.role === "PUBLISHER") {
+  navigate("/publisher-dashboard");
 } else {
-  alert("Login successful! Your dashboard is coming soon.");
+  alert("Invalid user role.");
 }
 
     } catch (err) {
