@@ -142,3 +142,77 @@
 .publisher-card .publisher-actions {
   gap: 8px;
 }
+
+/* Publication scheduling dialog and notification */
+.publisher-dashboard .publisher-dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  width: min(480px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: clamp(20px, 4vw, 30px);
+  border: 1px solid #dcd5c3;
+  border-top: 4px solid #c69c54;
+  border-radius: 16px;
+  background: #fffdf8;
+  color: #173b30;
+  box-shadow: 0 18px 55px rgba(16, 43, 37, .22);
+}
+.publisher-dialog::backdrop { background: rgba(16, 43, 37, .55); }
+.publisher-dialog h2 { margin: 0 0 12px; font: 700 25px/1.2 Georgia, serif; }
+.publisher-dialog p { margin: 8px 0; color: #65736b; line-height: 1.5; overflow-wrap: anywhere; }
+.publisher-dialog .publisher-dialog-title {
+  padding: 10px 13px;
+  border-radius: 8px;
+  background: #f1efe7;
+  color: #173b30;
+  font-weight: 600;
+}
+.publisher-schedule-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.publisher-dialog label { min-width: 0; font-size: 14px; }
+.publisher-dialog input {
+  width: 100%;
+  min-width: 0;
+  padding: 11px;
+  background: white;
+  color: #173b30;
+}
+.publisher-dialog .publisher-actions {
+  justify-content: flex-end;
+  padding-top: 16px;
+  border-top: 1px solid #e1dccc;
+}
+.publisher-dialog .publisher-error { color: #963d30; }
+.publisher-main .publisher-notice {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100% - 40px);
+  padding: 12px 14px 12px 18px;
+  border: 1px solid #b9d0bf;
+  border-radius: 10px;
+  background: #e1ece3;
+  color: #315743;
+  box-shadow: 0 6px 20px rgba(16, 43, 37, .12);
+}
+.publisher-main .publisher-notice button {
+  padding: 2px 8px;
+  border: 0;
+  background: transparent;
+  color: #315743;
+  font-size: 20px;
+}
+.publisher-main .publisher-notice button:hover { background: #d0e2d4; }
+@media (max-width: 420px) {
+  .publisher-schedule-fields { grid-template-columns: minmax(0, 1fr); }
+}

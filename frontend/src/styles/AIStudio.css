@@ -1,0 +1,83 @@
+.ai-studio-main { max-width: 1600px; }
+.ai-studio .author-header h1 { font-size: clamp(25px, 3vw, 36px); }
+.ai-studio .ai-studio-eyebrow {
+  margin-bottom: 8px;
+  color: #87672e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+}
+.ai-studio-welcome { margin-bottom: 24px; }
+.ai-discovery-card, .ai-idea-card {
+  border: 1px solid #e1dccc;
+  border-radius: 16px;
+  background: #fffdf8;
+  box-shadow: 0 6px 20px rgba(16, 43, 37, .06);
+}
+.ai-discovery-card { padding: clamp(20px, 3vw, 36px); }
+.ai-discovery-card h2, .ai-results h2 {
+  margin: 0 0 10px;
+  color: #173b30;
+  font: 700 26px Georgia, serif;
+}
+.ai-discovery-card > p, .ai-idea-card p { color: #65736b; line-height: 1.6; }
+.ai-discovery-card form { margin-top: 22px; }
+.ai-discovery-card label { display: block; margin-bottom: 9px; font-weight: 600; }
+.ai-studio-form-row { display: flex; gap: 12px; }
+.ai-studio-form-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 15px;
+  border: 1px solid #d5cebd;
+  border-radius: 9px;
+  background: #fffdf8;
+  color: #173b30;
+  font: inherit;
+}
+.ai-studio-form-row button, .ai-idea-card button {
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 9px;
+  background: #173b30;
+  color: #fffdf8;
+  font: 600 14px Arial, sans-serif;
+  cursor: pointer;
+}
+.ai-studio-form-row button:hover, .ai-idea-card button:hover { background: #285343; }
+.ai-studio button:disabled { opacity: .6; cursor: wait; }
+.ai-studio :focus-visible { outline: 2px solid #b98936; outline-offset: 3px; }
+.ai-loading-message, .ai-error-message {
+  padding: 12px 16px;
+  border-radius: 9px;
+}
+.ai-loading-message { background: #e1ece3; }
+.ai-error-message { background: #f8e9e4; color: #963d30; }
+.ai-results { margin-top: 28px; }
+.ai-ideas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+.ai-idea-card { padding: 24px; min-width: 0; overflow-wrap: anywhere; }
+.ai-ideas-grid .ai-idea-card { display: flex; flex-direction: column; align-items: flex-start; }
+.ai-idea-number {
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #e1ece3;
+  color: #315743;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .6px;
+}
+.ai-idea-card h3 { margin: 15px 0; font: 700 22px Georgia, serif; }
+.ai-idea-card strong { font-size: 14px; }
+.ai-idea-card p { margin: 6px 0 16px; }
+.ai-idea-card button { margin-top: auto; }
+.ai-ideas-content { white-space: pre-wrap; line-height: 1.7; }
+@media (max-width: 600px) {
+  .ai-studio-form-row { flex-direction: column; }
+}
+
+.ai-studio .author-nav button:last-child::before { content: "✧"; }

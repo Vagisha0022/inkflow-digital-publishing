@@ -7,6 +7,8 @@ import ReaderDashboard from "./pages/ReaderDashboard";
 import AuthorDashboard from "./pages/AuthorDashboard";
 import EditorDashboard from "./pages/EditorDashboard";
 import PublisherDashboard from "./pages/PublisherDashboard";
+import AIStudio from "./pages/AIStudio";
+
 function App() {
   return (
     <BrowserRouter>
@@ -17,6 +19,7 @@ function App() {
         <Route path="/author-dashboard" element={<AuthorDashboard />} />
         <Route path="/editor-dashboard" element={<EditorDashboard />} />
         <Route path="/publisher-dashboard" element={<PublisherDashboard />} />
+        <Route path="/ai-studio" element={<AIStudio />} />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </BrowserRouter>

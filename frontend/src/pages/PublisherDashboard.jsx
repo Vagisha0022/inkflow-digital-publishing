@@ -28,7 +28,9 @@ async function request(path, options = {}) {
 
 function ActionDialog({ action, onClose, onConfirm, busy, error }) {
   const dialog = useRef(null);
-  const [dateTime, setDateTime] = useState(localInput(action.article.scheduledAt));
+  const initialDateTime = localInput(action.article.scheduledAt);
+  const [date, setDate] = useState(initialDateTime.slice(0, 10));
+  const [time, setTime] = useState(initialDateTime.slice(11, 16));
   const [validation, setValidation] = useState("");
   const scheduling = action.type === "schedule";
   useEffect(() => {
@@ -38,7 +40,8 @@ function ActionDialog({ action, onClose, onConfirm, busy, error }) {
   }, []);
   function submit(event) {
     event.preventDefault();
-    if (scheduling && (!dateTime || new Date(dateTime) <= new Date())) {
+    const dateTime = date && time ? `${date}T${time}` : "";
+    if (scheduling && (!dateTime || !Number.isFinite(new Date(dateTime).getTime()) || new Date(dateTime) <= new Date())) {
       setValidation("Choose a publication date and time in the future.");
       return;
     }
@@ -52,13 +55,22 @@ function ActionDialog({ action, onClose, onConfirm, busy, error }) {
     }}>
       <form onSubmit={submit}>
         <h2>{scheduling ? (action.article.status === "SCHEDULED" ? "Reschedule Publication" : "Schedule Publication") : "Publish Article"}</h2>
-        <p>{action.article.title}</p>
+        <p className="publisher-dialog-title">{action.article.title}</p>
         {scheduling ? (
-          <label>Publication date and time
-            <input type="datetime-local" required value={dateTime}
-              onChange={(event) => { setDateTime(event.target.value); setValidation(""); }}
-              min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)} />
-          </label>
+          <>
+            <p>Choose when this article should be published.</p>
+            <div className="publisher-schedule-fields">
+              <label>Publication date
+                <input type="date" required value={date}
+                  min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}
+                  onChange={(event) => { setDate(event.target.value); setValidation(""); }} />
+              </label>
+              <label>Publication time
+                <input type="time" required value={time}
+                  onChange={(event) => { setTime(event.target.value); setValidation(""); }} />
+              </label>
+            </div>
+          </>
         ) : <p>This article will become available to readers immediately.</p>}
         {(validation || error) && <p className="publisher-error" role="alert">{validation || error}</p>}
         <div className="publisher-actions">
@@ -83,18 +95,32 @@ function PublisherDashboard() {
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
+  const loadSequence = useRef(0);
+  useEffect(() => {
+    if (!notice) return;
+    const timeout = window.setTimeout(() => setNotice(""), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [notice]);
 
   async function load() {
+    const sequence = ++loadSequence.current;
     setLoading(true);
     setError("");
     try {
       const [approved, scheduled, published, rejected, account] = await Promise.all([
         request("/articles"), request("/scheduled"), request("/published"), request("/rejected"), request("/profile"),
       ]);
-      setLists({ approved, scheduled, published, rejected });
+      const nextLists = { approved, scheduled, published, rejected };
+      if (sequence !== loadSequence.current) return null;
+      setLists(nextLists);
       setProfile(account);
-    } catch (err) { setError(err.message); }
-    finally { setLoading(false); }
+      return nextLists;
+    } catch (err) {
+      if (sequence === loadSequence.current) setError(err.message);
+      return null;
+    } finally {
+      if (sequence === loadSequence.current) setLoading(false);
+    }
   }
   useEffect(() => { load(); }, []);
   function changeTab(next) {
@@ -122,7 +148,21 @@ function PublisherDashboard() {
           body: JSON.stringify({ reason: dateTime }),
         });
       } else if (action.type === "schedule") {
-        await request(`${path}/schedule?scheduledAt=${encodeURIComponent(dateTime)}`, { method: "POST" });
+        const updated = await request(`${path}/schedule?scheduledAt=${encodeURIComponent(dateTime)}`, { method: "POST" });
+        if (!updated || !["SCHEDULED", "PUBLISHED"].includes(updated.status)) {
+          throw new Error("The server did not confirm the schedule. Refresh the article list before retrying.");
+        }
+        setAction(null);
+        setSelected(null);
+        setTab(updated.status === "SCHEDULED" ? "Scheduled Articles" : "Published Articles");
+        const refreshed = await load();
+        const destination = updated.status === "SCHEDULED" ? refreshed?.scheduled : refreshed?.published;
+        if (destination && !destination.some((article) => article.id === updated.id)) {
+          setError("The schedule was accepted, but the article could not be found in the refreshed list. Please refresh.");
+        } else if (destination) {
+          setNotice(updated.status === "SCHEDULED" ? "Publication schedule saved." : "Article published successfully.");
+        }
+        return;
       } else {
         await request(`${path}/publish`, { method: "POST" });
       }
@@ -175,7 +215,10 @@ function PublisherDashboard() {
       </aside>
       <main className="publisher-main">
         <header><p className="publisher-eyebrow">Publisher workspace</p><h1>{selected ? "Article Details" : tab}</h1></header>
-        {notice && <p className="publisher-notice" role="status">{notice}</p>}
+        {notice && <div className="publisher-notice" role="status">
+          <span>{notice}</span>
+          <button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}>×</button>
+        </div>}
         {error && <div className="publisher-error" role="alert">{error} <button onClick={load}>Retry</button></div>}
         {loading ? <p role="status">Loading publisher data...</p> : !error && (
           selected ? (
