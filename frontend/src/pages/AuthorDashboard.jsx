@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "../styles/AuthorDashboard.css";
 
-const API_URL = "http://192.168.208.1:8080/api/author";
+import API_BASE_URL from "../config";
+
+const API_URL = `${API_BASE_URL}/api/author`;
 
 // Remove common commentary wrappers before placing AI text in the editor.
 function cleanImprovedArticle(value) {
@@ -185,7 +187,7 @@ const [selectedArticle, setSelectedArticle] = useState(null);
     const token = localStorage.getItem("token");
 
     const response = await fetch(
-      `${window.location.protocol}//${window.location.hostname}:8080/api/ai/titles`,
+      `${API_BASE_URL}/api/ai/titles`,
       {
         method: "POST",
         headers: {
@@ -248,7 +250,7 @@ const [selectedArticle, setSelectedArticle] = useState(null);
     const token = localStorage.getItem("token");
 
     const response = await fetch(
-      `${window.location.protocol}//${window.location.hostname}:8080/api/ai/improve`,
+      `${API_BASE_URL}/api/ai/improve`,
       {
         method: "POST",
         headers: {

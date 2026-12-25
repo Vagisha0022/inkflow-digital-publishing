@@ -2,8 +2,8 @@ import RejectionDialog, { RejectionDetails } from "../components/RejectionDialog
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/PublisherDashboard.css";
-
-const API = "http://192.168.208.1:8080/api/publisher";
+import API_BASE_URL from "../config";
+const API = '${API_BASE_URL}/api/publisher';
 const tabs = ["Dashboard", "Approved Articles", "Scheduled Articles", "Published Articles", "Rejected Articles", "My Profile"];
 const formatDate = (value) => value ? new Date(value).toLocaleString() : "Not available";
 const statusLabel = (status) => status === "APPROVED" ? "Approved by Editors" : status?.replaceAll("_", " ");

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import "../styles/Register.css";
-
+import API_BASE_URL from "../config";
 function Register() {
   const [formData, setFormData] = useState({
     fullName: "",
@@ -31,7 +31,7 @@ function Register() {
 
     try {
       const response = await fetch(
-        "http://192.168.208.1:8080/api/auth/register",
+        `${API_BASE_URL}/api/auth/register`,
         {
           method: "POST",
           headers: {

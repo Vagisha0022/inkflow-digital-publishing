@@ -1,4 +1,4 @@
-
+import API_BASE_URL from "../config";
 import { useState } from "react";
 import "../styles/Login.css";
 import { Link, useNavigate } from "react-router-dom";
@@ -20,7 +20,7 @@ function Login() {
 
     try {
       const response = await fetch(
-        "http://192.168.208.1:8080/api/auth/login",
+        `${API_BASE_URL}/api/auth/login`,
         {
           method: "POST",
           headers: {

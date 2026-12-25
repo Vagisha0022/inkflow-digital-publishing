@@ -1,8 +1,9 @@
 import RejectionDialog, { RejectionDetails } from "../components/RejectionDialog";
 import { useEffect, useState } from "react";
 import "../styles/EditorDashboard.css";
+import API_BASE_URL from "../config";
+const API_URL = `${API_BASE_URL}/api/editor`;
 
-const API_URL = "http://192.168.208.1:8080/api/editor";
 
 function EditorDashboard() {
   const [rejectOpen, setRejectOpen] = useState(false);

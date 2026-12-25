@@ -2,8 +2,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/ReaderDashboard.css";
-
-const API_URL = `${window.location.protocol}//${window.location.hostname}:8080/api/reader`;
+import API_BASE_URL from "../config";
+const API_URL = `${API_BASE_URL}/api/reader`;
 
 function ReaderDashboard() {
   const navigate = useNavigate();

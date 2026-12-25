@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/AIStudio.css";
-
-const API_URL = `${window.location.protocol}//${window.location.hostname}:8080/api/ai`;
+import API_BASE_URL from "../config";
+const API_URL = `${API_BASE_URL}/api/ai`;
 
 function parseIdeas(text) {
   if (typeof text !== "string") return [];
