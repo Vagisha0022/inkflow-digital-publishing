@@ -1,9 +1,15 @@
 
 package com.inkflow.config;
 
+import java.util.List;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -30,14 +36,44 @@ public class SecurityConfig {
     }
 
     @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        configuration.setAllowedOrigins(
+                List.of(
+                        "http://localhost:5173",
+                        "https://inkflow-digital-publishing.netlify.app"
+                )
+        );
+
+        configuration.setAllowedMethods(
+                List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
+        );
+
+        configuration.setAllowedHeaders(
+                List.of("Authorization", "Content-Type", "Accept")
+        );
+
+        configuration.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source =
+                new UrlBasedCorsConfigurationSource();
+
+        source.registerCorsConfiguration("/**", configuration);
+
+        return source;
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http)
             throws Exception {
 
         http
-                // Disable CSRF for REST APIs
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
                 .csrf(csrf -> csrf.disable())
 
-                // Return 401 for unauthenticated requests
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(
                                 new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
@@ -47,45 +83,37 @@ public class SecurityConfig {
                         )
                 )
 
-                // Disable form login and HTTP Basic
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
 
-                // Use stateless authentication
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
 
-                // Role-based endpoint authorization
                 .authorizeHttpRequests(auth -> auth
 
-                        // Public endpoints
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
                         .requestMatchers(
                                 "/api/auth/register",
                                 "/api/auth/login"
                         ).permitAll()
 
-                        // AUTHOR endpoints
                         .requestMatchers("/api/author/**")
                         .hasRole("AUTHOR")
 
-                        // EDITOR endpoints
                         .requestMatchers("/api/editor/**")
                         .hasRole("EDITOR")
 
-                        // PUBLISHER endpoints
                         .requestMatchers("/api/publisher/**")
                         .hasRole("PUBLISHER")
 
-                        // READER endpoints
                         .requestMatchers("/api/reader/**")
                         .hasRole("READER")
 
-                        // All other endpoints require authentication
                         .anyRequest().authenticated()
                 )
 
-                // Add JWT filter
                 .addFilterBefore(
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class
