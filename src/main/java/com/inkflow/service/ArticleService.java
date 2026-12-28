@@ -3,6 +3,7 @@ package com.inkflow.service;
 
 import com.inkflow.dto.ArticleRequest;
 import com.inkflow.dto.ArticleResponse;
+import com.inkflow.dto.AuthorProfileResponse;
 import com.inkflow.entity.Article;
 import com.inkflow.entity.User;
 import com.inkflow.enums.ArticleStatus;
@@ -127,6 +128,20 @@ public class ArticleService {
         Article savedArticle = articleRepository.save(article);
 
         return mapToResponse(savedArticle);
+    }
+
+    @Transactional(readOnly = true)
+    public AuthorProfileResponse getAuthorProfile(String email) {
+        User author = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Author not found"));
+
+        return new AuthorProfileResponse(
+                author.getFullName(),
+                author.getEmail(),
+                author.getRole().name(),
+                author.getCreatedAt(),
+                author.isActive()
+        );
     }
 
     private ArticleResponse mapToResponse(Article article) {

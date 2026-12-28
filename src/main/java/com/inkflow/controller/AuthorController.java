@@ -3,6 +3,7 @@ package com.inkflow.controller;
 
 import com.inkflow.dto.ArticleRequest;
 import com.inkflow.dto.ArticleResponse;
+import com.inkflow.dto.AuthorProfileResponse;
 import com.inkflow.service.ArticleService;
 
 import jakarta.validation.Valid;
@@ -76,6 +77,11 @@ public class AuthorController {
                 id,
                 authentication.getName()
         );
+    }
+
+    @GetMapping("/profile")
+    public AuthorProfileResponse getAuthorProfile(Authentication authentication) {
+        return articleService.getAuthorProfile(authentication.getName());
     }
 
 
