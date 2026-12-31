@@ -44,6 +44,11 @@ public class EditorController {
         return editorService.getArticlesByStatus(ArticleStatus.APPROVED);
     }
 
+    @GetMapping("/rejected")
+    public List<ArticleResponse> getRejectedArticles() {
+        return editorService.getArticlesByStatus(ArticleStatus.REJECTED);
+    }
+
     // View a particular article
     @GetMapping("/articles/{id}")
     public ArticleResponse getArticle(@PathVariable Long id) {
