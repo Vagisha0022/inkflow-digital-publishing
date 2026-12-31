@@ -32,6 +32,21 @@ public class PublisherService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<ArticleResponse> getArticlesByStatus(ArticleStatus status) {
+        return articleRepository.findEditorialArticlesByStatus(status)
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ArticleResponse getArticle(Long id) {
+        Article article = articleRepository.findEditorialArticleById(id)
+                .orElseThrow(() -> new RuntimeException("Article not found"));
+        return mapToResponse(article);
+    }
+
     // Schedule an approved article
     @Transactional
     public ArticleResponse scheduleArticle(

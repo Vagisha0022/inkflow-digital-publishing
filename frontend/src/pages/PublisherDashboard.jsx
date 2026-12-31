@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/PublisherDashboard.css";
 import API_BASE_URL from "../config";
-const API = '${API_BASE_URL}/api/publisher';
+const API = `${API_BASE_URL}/api/publisher`;
 const tabs = ["Dashboard", "Approved Articles", "Scheduled Articles", "Published Articles", "Rejected Articles", "My Profile"];
 const formatDate = (value) => value ? new Date(value).toLocaleString() : "Not available";
 const statusLabel = (status) => status === "APPROVED" ? "Approved by Editors" : status?.replaceAll("_", " ");
 const localInput = (value) => value ? value.slice(0, 16) : "";
 
 async function request(path, options = {}) {
-  const response = await fetch(API + path, {
+  const response = await fetch(path === "/profile" ? `${API_BASE_URL}/api/auth/profile` : API + path, {
     ...options,
     headers: {
       Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -256,9 +256,7 @@ function PublisherDashboard() {
           ) : tab === "My Profile" ? (
             <section className="publisher-detail">
               <h2>{profile?.fullName}</h2>
-              <p>Email: {profile?.email}</p><p>Role: {profile?.role}</p>
-              <p>Joined: {formatDate(profile?.createdAt)}</p>
-              <p>Status: {profile?.active ? "Active" : "Inactive"}</p>
+              <p>Email: {profile?.email}</p>
             </section>
           ) : (
             <section className="publisher-section">

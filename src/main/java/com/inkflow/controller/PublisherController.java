@@ -2,6 +2,7 @@
 package com.inkflow.controller;
 
 import com.inkflow.dto.ArticleResponse;
+import com.inkflow.enums.ArticleStatus;
 import com.inkflow.service.PublisherService;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -25,6 +26,26 @@ public class PublisherController {
     @GetMapping("/articles")
     public List<ArticleResponse> getApprovedArticles() {
         return publisherService.getApprovedArticles();
+    }
+
+    @GetMapping("/scheduled")
+    public List<ArticleResponse> getScheduledArticles() {
+        return publisherService.getArticlesByStatus(ArticleStatus.SCHEDULED);
+    }
+
+    @GetMapping("/published")
+    public List<ArticleResponse> getPublishedArticles() {
+        return publisherService.getArticlesByStatus(ArticleStatus.PUBLISHED);
+    }
+
+    @GetMapping("/rejected")
+    public List<ArticleResponse> getRejectedArticles() {
+        return publisherService.getArticlesByStatus(ArticleStatus.REJECTED);
+    }
+
+    @GetMapping("/articles/{id}")
+    public ArticleResponse getArticle(@PathVariable Long id) {
+        return publisherService.getArticle(id);
     }
 
     // Schedule an article
