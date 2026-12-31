@@ -17,6 +17,15 @@ public class AIController {
         this.aiService = aiService;
     }
 
+    @PostMapping("/discover-ideas")
+    public ResponseEntity<?> discoverIdeas(@RequestBody Map<String, String> request) {
+        String focus = request.get("focus");
+        if (!isValid(focus)) {
+            return badRequest("Area of interest cannot be empty or exceed 5000 characters");
+        }
+        return ResponseEntity.ok(Map.of("ideas", aiService.discoverIdeas(focus)));
+    }
+
     // Existing AI suggestions
     @PostMapping("/suggestions")
     public ResponseEntity<?> generateSuggestions(

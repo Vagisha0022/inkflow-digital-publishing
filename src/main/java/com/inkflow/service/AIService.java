@@ -2,7 +2,10 @@ package com.inkflow.service;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.inkflow.enums.ArticleStatus;
+import com.inkflow.repository.ArticleRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -18,11 +21,14 @@ public class AIService {
     private final RestClient restClient;
     private final String apiKey;
     private final String model;
+    private final ArticleRepository articleRepository;
 
     public AIService(@Value("${gemini.api-key:}") String apiKey,
-                     @Value("${gemini.model:gemini-3.5-flash-lite}") String model) {
+                     @Value("${gemini.model:gemini-3.5-flash-lite}") String model,
+                     ArticleRepository articleRepository) {
         this.apiKey = apiKey;
         this.model = model;
+        this.articleRepository = articleRepository;
         this.restClient = RestClient.builder()
                 .baseUrl("https://generativelanguage.googleapis.com/v1beta")
                 .build();
@@ -79,6 +85,17 @@ public class AIService {
 
     public String generateSuggestions(String prompt) {
         return generateResponse(prompt);
+    }
+
+    public String discoverIdeas(String focus) {
+        List<String> titles = articleRepository.findRecentTitlesByStatus(
+                ArticleStatus.PUBLISHED, PageRequest.of(0, 10));
+        String references = titles.isEmpty() ? "No published titles available."
+                : String.join("\n", titles);
+        return generateResponse("Suggest 5 original article ideas for this area of interest: " + focus
+                + "\nUse these published titles as inspiration only. Avoid repeating them.\n" + references
+                + "\nFormat each idea as a numbered item with a Title, Unique Angle, "
+                + "and Why it's worth exploring. Use those exact labels followed by colons.");
     }
 
     public String generateTitles(String topic) {

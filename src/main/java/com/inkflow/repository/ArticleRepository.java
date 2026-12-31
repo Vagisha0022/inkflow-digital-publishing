@@ -4,6 +4,7 @@ package com.inkflow.repository;
 import com.inkflow.entity.Article;
 import com.inkflow.enums.ArticleStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -12,6 +13,13 @@ import java.util.List;
 import java.time.LocalDateTime;
 
 public interface ArticleRepository extends JpaRepository<Article, Long> {
+
+    @Query("""
+            SELECT a.title FROM Article a
+            WHERE a.status = :status
+            ORDER BY a.publishedAt DESC, a.id DESC
+            """)
+    List<String> findRecentTitlesByStatus(@Param("status") ArticleStatus status, Pageable pageable);
 
     List<Article> findByAuthorId(Long authorId);
 
