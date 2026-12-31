@@ -3,6 +3,7 @@ package com.inkflow.controller;
 
 import com.inkflow.dto.ArticleResponse;
 import com.inkflow.dto.RevisionRequest;
+import com.inkflow.dto.RejectionRequest;
 import com.inkflow.service.EditorService;
 import com.inkflow.enums.ArticleStatus;
 
@@ -81,7 +82,8 @@ public class EditorController {
 
     // Reject article
     @PostMapping("/articles/{id}/reject")
-    public ArticleResponse rejectArticle(@PathVariable Long id) {
-        return editorService.rejectArticle(id);
+    public ArticleResponse rejectArticle(@PathVariable Long id,
+            @Valid @RequestBody RejectionRequest request, Authentication authentication) {
+        return editorService.rejectArticle(id, request.reason(), authentication.getName());
     }
 }

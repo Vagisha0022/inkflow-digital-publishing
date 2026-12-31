@@ -6,8 +6,14 @@ import API_BASE_URL from "../config";
 const API = `${API_BASE_URL}/api/publisher`;
 const tabs = ["Dashboard", "Approved Articles", "Scheduled Articles", "Published Articles", "Rejected Articles", "My Profile"];
 const formatDate = (value) => value ? new Date(value).toLocaleString() : "Not available";
+const utcDate = (value) => value && new Date(/[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`);
+const formatPublicationDate = (value) => value ? utcDate(value).toLocaleString() : "Not available";
 const statusLabel = (status) => status === "APPROVED" ? "Approved by Editors" : status?.replaceAll("_", " ");
-const localInput = (value) => value ? value.slice(0, 16) : "";
+const localInput = (value) => {
+  if (!value) return "";
+  const date = utcDate(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
 
 async function request(path, options = {}) {
   const response = await fetch(path === "/profile" ? `${API_BASE_URL}/api/auth/profile` : API + path, {
@@ -46,7 +52,7 @@ function ActionDialog({ action, onClose, onConfirm, busy, error }) {
       return;
     }
     setValidation("");
-    onConfirm(dateTime);
+    onConfirm(scheduling ? new Date(dateTime).toISOString() : dateTime);
   }
   return (
     <dialog ref={dialog} className="publisher-dialog" onCancel={(event) => {
@@ -102,9 +108,9 @@ function PublisherDashboard() {
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
-  async function load() {
+  async function load(silent = false) {
     const sequence = ++loadSequence.current;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError("");
     try {
       const [approved, scheduled, published, rejected, account] = await Promise.all([
@@ -122,7 +128,13 @@ function PublisherDashboard() {
       if (sequence === loadSequence.current) setLoading(false);
     }
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    const interval = window.setInterval(() => {
+      if (!document.hidden) load(true);
+    }, 30000);
+    return () => window.clearInterval(interval);
+  }, []);
   function changeTab(next) {
     setTab(next);
     setSelected(null);
@@ -191,8 +203,8 @@ function PublisherDashboard() {
         {article.subtitle && <p>{article.subtitle}</p>}
         <p><strong>Author</strong> {article.authorEmail}</p>
         {article.status === "APPROVED" && <p>Created {formatDate(article.createdAt)}</p>}
-        {article.status === "SCHEDULED" && <p>Scheduled {formatDate(article.scheduledAt)}</p>}
-        {article.status === "PUBLISHED" && <p>Published {formatDate(article.publishedAt)}</p>}
+        {article.status === "SCHEDULED" && <p>Scheduled {formatPublicationDate(article.scheduledAt)}</p>}
+        {article.status === "PUBLISHED" && <p>Published {formatPublicationDate(article.publishedAt)}</p>}
         <RejectionDetails article={article} />
         <button onClick={() => viewArticle(article)} disabled={detailLoading}>View Article</button>
         {article.status === "SCHEDULED" && <div className="publisher-actions">
@@ -219,7 +231,7 @@ function PublisherDashboard() {
           <span>{notice}</span>
           <button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}>×</button>
         </div>}
-        {error && <div className="publisher-error" role="alert">{error} <button onClick={load}>Retry</button></div>}
+        {error && <div className="publisher-error" role="alert">{error} <button onClick={() => load()}>Retry</button></div>}
         {loading ? <p role="status">Loading publisher data...</p> : !error && (
           selected ? (
             <article className="publisher-detail">

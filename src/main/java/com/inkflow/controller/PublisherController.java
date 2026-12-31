@@ -2,14 +2,18 @@
 package com.inkflow.controller;
 
 import com.inkflow.dto.ArticleResponse;
+import com.inkflow.dto.RejectionRequest;
 import com.inkflow.enums.ArticleStatus;
 import com.inkflow.service.PublisherService;
 
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 @RestController
@@ -48,15 +52,19 @@ public class PublisherController {
         return publisherService.getArticle(id);
     }
 
+    @PostMapping("/articles/{id}/reject")
+    public ArticleResponse rejectArticle(@PathVariable Long id,
+            @Valid @RequestBody RejectionRequest request, Authentication authentication) {
+        return publisherService.rejectArticle(id, request.reason(), authentication.getName());
+    }
+
     // Schedule an article
     @PostMapping("/articles/{id}/schedule")
     public ArticleResponse scheduleArticle(
             @PathVariable Long id,
-            @RequestParam
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-            LocalDateTime scheduledAt) {
+            @RequestParam Instant scheduledAt) {
 
-        return publisherService.scheduleArticle(id, scheduledAt);
+        return publisherService.scheduleArticle(id, LocalDateTime.ofInstant(scheduledAt, ZoneOffset.UTC));
     }
 
     // Publish an article

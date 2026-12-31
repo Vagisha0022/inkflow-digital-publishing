@@ -122,6 +122,10 @@ public class ArticleService {
         }
 
         article.setStatus(ArticleStatus.SUBMITTED);
+        article.setRejectionStage(null);
+        article.setRejectedByEmail(null);
+        article.setRejectedAt(null);
+        article.setRejectionReason(null);
         article.setSubmittedAt(LocalDateTime.now());
         article.setRevisionFeedback(null);
 
@@ -153,6 +157,10 @@ public class ArticleService {
         response.setSubtitle(article.getSubtitle());
         response.setContent(article.getContent());
         response.setStatus(article.getStatus());
+        response.setRejectionStage(article.getRejectionStage());
+        response.setRejectedByEmail(article.getRejectedByEmail());
+        response.setRejectedAt(article.getRejectedAt());
+        response.setRejectionReason(article.getRejectionReason());
 
         response.setAuthorEmail(article.getAuthor().getEmail());
 

@@ -44,7 +44,7 @@ The platform provides separate dashboards for Authors, Editors, Publishers, and 
 
 ## AI Integration
 
-InkFlow integrates a locally running AI model using **Ollama and Llama 3.2**.
+InkFlow uses the **Google Gemini API** for AI generation in local and cloud deployments.
 
 The AI features include:
 
@@ -52,7 +52,7 @@ The AI features include:
 2. **AI Title Generation:** Suggests creative titles based on article content.
 3. **AI Improve Writing:** Improves grammar, clarity, sentence structure, and readability while preserving the author's original meaning.
 
-The AI functionality runs locally without requiring a paid AI API subscription.
+Set `GEMINI_API_KEY` to your Gemini API key. The default model is `gemini-3.5-flash-lite`. Set `GEMINI_MODEL` to override it. Usage is subject to Google's model and account limits.
 
 ## Technology Stack
 
@@ -64,7 +64,7 @@ The AI functionality runs locally without requiring a paid AI API subscription.
 | Security | Spring Security, JWT |
 | Database | PostgreSQL |
 | ORM | Spring Data JPA, Hibernate |
-| AI Integration | Ollama, Llama 3.2 |
+| AI Integration | Google Gemini API |
 | Build Tool | Maven |
 | Development Tools | IntelliJ IDEA, VS Code, Git, GitHub |
 
@@ -86,7 +86,7 @@ The application follows a frontend-backend architecture:
 - **React Frontend:** Provides role-specific dashboards and user interfaces.
 - **Spring Boot Backend:** Handles business logic, REST APIs, authentication, and publishing workflows.
 - **PostgreSQL Database:** Stores users, articles, and related application data.
-- **Ollama AI Service:** Provides locally hosted AI capabilities.
+- **Gemini AI Service:** Provides AI text generation through the Gemini API.
 
 ## Running the Project Locally
 
@@ -95,7 +95,7 @@ The application follows a frontend-backend architecture:
 - Java 21
 - Node.js and npm
 - PostgreSQL
-- Ollama
+- Gemini API key for AI features
 - Git
 
 ### 1. Clone the Repository
@@ -125,15 +125,9 @@ The backend runs on:
 
 `http://localhost:8080`
 
-### 4. Start the AI Service
+### 4. Configure AI
 
-Install Ollama and download the Llama 3.2 model:
-
-```bash
-ollama pull llama3.2
-```
-
-Ensure the Ollama service is running and accessible to the backend.
+Create an API key in [Google AI Studio](https://aistudio.google.com/apikey). Set `GEMINI_API_KEY` in your backend environment or IntelliJ run configuration. For Render, add it under the service's Environment settings. Optionally set `GEMINI_MODEL` to a supported model ID. Keep the key out of source control and frontend configuration. The backend can start without a key, but AI requests will return an unavailable response until one is configured.
 
 ### 5. Start the Frontend
 

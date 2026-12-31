@@ -31,6 +31,12 @@ public class Article {
     @Column(nullable = false)
     private ArticleStatus status = ArticleStatus.DRAFT;
 
+    private String rejectionStage;
+    private String rejectedByEmail;
+    private LocalDateTime rejectedAt;
+    @Column(columnDefinition = "TEXT")
+    private String rejectionReason;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "author_id", nullable = false)
     private User author;

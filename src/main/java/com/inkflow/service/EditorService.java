@@ -42,6 +42,7 @@ public class EditorService {
     public List<ArticleResponse> getArticlesByStatus(ArticleStatus status) {
         return articleRepository.findEditorialArticlesByStatus(status)
                 .stream()
+                .filter(article -> status != ArticleStatus.REJECTED || !"PUBLISHER".equals(article.getRejectionStage()))
                 .map(this::mapToResponse)
                 .toList();
     }
@@ -117,7 +118,7 @@ public class EditorService {
 
     // Reject article
     @Transactional
-    public ArticleResponse rejectArticle(Long id) {
+    public ArticleResponse rejectArticle(Long id, String reason, String reviewerEmail) {
 
         Article article = articleRepository.findEditorialArticleById(id)
                 .orElseThrow(() -> new RuntimeException("Article not found"));
@@ -127,6 +128,10 @@ public class EditorService {
         }
 
         article.setStatus(ArticleStatus.REJECTED);
+        article.setRejectionStage("EDITOR");
+        article.setRejectedByEmail(reviewerEmail);
+        article.setRejectedAt(LocalDateTime.now());
+        article.setRejectionReason(reason.trim());
 
         return mapToResponse(articleRepository.save(article));
     }
@@ -141,6 +146,10 @@ public class EditorService {
         response.setSubtitle(article.getSubtitle());
         response.setContent(article.getContent());
         response.setStatus(article.getStatus());
+        response.setRejectionStage(article.getRejectionStage());
+        response.setRejectedByEmail(article.getRejectedByEmail());
+        response.setRejectedAt(article.getRejectedAt());
+        response.setRejectionReason(article.getRejectionReason());
 
         response.setAuthorEmail(article.getAuthor().getEmail());
 

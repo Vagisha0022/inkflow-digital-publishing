@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 @Service
@@ -36,8 +37,24 @@ public class PublisherService {
     public List<ArticleResponse> getArticlesByStatus(ArticleStatus status) {
         return articleRepository.findEditorialArticlesByStatus(status)
                 .stream()
+                .filter(article -> status != ArticleStatus.REJECTED || "PUBLISHER".equals(article.getRejectionStage()))
                 .map(this::mapToResponse)
                 .toList();
+    }
+
+    @Transactional
+    public ArticleResponse rejectArticle(Long id, String reason, String reviewerEmail) {
+        Article article = articleRepository.findEditorialArticleById(id)
+                .orElseThrow(() -> new RuntimeException("Article not found"));
+        if (article.getStatus() != ArticleStatus.APPROVED) {
+            throw new RuntimeException("Only approved articles can be rejected by a publisher");
+        }
+        article.setStatus(ArticleStatus.REJECTED);
+        article.setRejectionStage("PUBLISHER");
+        article.setRejectedByEmail(reviewerEmail);
+        article.setRejectedAt(LocalDateTime.now());
+        article.setRejectionReason(reason.trim());
+        return mapToResponse(articleRepository.save(article));
     }
 
     @Transactional(readOnly = true)
@@ -55,12 +72,12 @@ public class PublisherService {
         Article article = articleRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Article not found"));
 
-        if (article.getStatus() != ArticleStatus.APPROVED) {
+        if (article.getStatus() != ArticleStatus.APPROVED && article.getStatus() != ArticleStatus.SCHEDULED) {
             throw new RuntimeException(
-                    "Only approved articles can be scheduled");
+                    "Only approved or scheduled articles can be scheduled");
         }
 
-        if (scheduledAt == null || !scheduledAt.isAfter(LocalDateTime.now())) {
+        if (scheduledAt == null || !scheduledAt.isAfter(LocalDateTime.now(ZoneOffset.UTC))) {
             throw new RuntimeException(
                     "Scheduled date and time must be in the future");
         }
@@ -86,13 +103,13 @@ public class PublisherService {
 
         // Prevent publishing before the scheduled time
         if (article.getStatus() == ArticleStatus.SCHEDULED &&
-                article.getScheduledAt().isAfter(LocalDateTime.now())) {
+                article.getScheduledAt().isAfter(LocalDateTime.now(ZoneOffset.UTC))) {
             throw new ArticlePublishConflictException(
                     "This article is scheduled for a future date and cannot be published yet");
         }
 
         article.setStatus(ArticleStatus.PUBLISHED);
-        article.setPublishedAt(LocalDateTime.now());
+        article.setPublishedAt(LocalDateTime.now(ZoneOffset.UTC));
 
         return mapToResponse(articleRepository.save(article));
     }
@@ -107,6 +124,10 @@ public class PublisherService {
         response.setSubtitle(article.getSubtitle());
         response.setContent(article.getContent());
         response.setStatus(article.getStatus());
+        response.setRejectionStage(article.getRejectionStage());
+        response.setRejectedByEmail(article.getRejectedByEmail());
+        response.setRejectedAt(article.getRejectedAt());
+        response.setRejectionReason(article.getRejectionReason());
 
         response.setAuthorEmail(article.getAuthor().getEmail());
 

@@ -17,6 +17,11 @@ public class ArticleResponse {
     private String content;
     private ArticleStatus status;
 
+    private String rejectionStage;
+    private String rejectedByEmail;
+    private LocalDateTime rejectedAt;
+    private String rejectionReason;
+
     private String authorEmail;
     private String editorEmail;
 
