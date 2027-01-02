@@ -6,6 +6,8 @@ The platform provides separate dashboards for Authors, Editors, Publishers, and 
 
 ## Key Features
 
+See the [manual end-to-end QA report](docs/INKFLOW_QA_REPORT.md) for tested workflows, results and coverage limits.
+
 ### Authentication & Authorization
 - User registration and login.
 - JWT-based authentication.
