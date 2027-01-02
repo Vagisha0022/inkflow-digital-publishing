@@ -22,7 +22,12 @@ public class ReaderController {
     public List<ArticleResponse> getPublishedArticles() {
         return readerService.getPublishedArticles();
     }
+    @GetMapping("/liked-articles")
+    public List<ArticleResponse> getLikedArticles(
+            Authentication authentication) {
 
+        return readerService.getLikedArticles(authentication);
+    }
     @GetMapping("/articles/{id}")
     public ArticleResponse getPublishedArticle(
             @PathVariable Long id,

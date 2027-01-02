@@ -3,10 +3,12 @@ package com.inkflow.service;
 
 import com.inkflow.dto.ArticleResponse;
 import com.inkflow.entity.Article;
+import com.inkflow.entity.ArticleLike;
 import com.inkflow.entity.ArticleRead;
 import com.inkflow.entity.User;
 import com.inkflow.enums.ArticleStatus;
 import com.inkflow.exception.FreeArticleLimitException;
+import com.inkflow.repository.ArticleLikeRepository;
 import com.inkflow.repository.ArticleReadRepository;
 import com.inkflow.repository.ArticleRepository;
 import com.inkflow.repository.UserRepository;
@@ -27,14 +29,18 @@ public class ReaderService {
 
     private final ArticleRepository articleRepository;
     private final ArticleReadRepository articleReadRepository;
+    private final ArticleLikeRepository articleLikeRepository;
     private final UserRepository userRepository;
 
     public ReaderService(
             ArticleRepository articleRepository,
             ArticleReadRepository articleReadRepository,
+            ArticleLikeRepository articleLikeRepository,
             UserRepository userRepository) {
+
         this.articleRepository = articleRepository;
         this.articleReadRepository = articleReadRepository;
+        this.articleLikeRepository = articleLikeRepository;
         this.userRepository = userRepository;
     }
 
@@ -42,6 +48,22 @@ public class ReaderService {
     public List<ArticleResponse> getPublishedArticles() {
         return articleRepository.findByStatus(ArticleStatus.PUBLISHED)
                 .stream()
+                .map(article -> mapToResponse(article, false))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ArticleResponse> getLikedArticles(
+            Authentication authentication) {
+
+        User user = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        return articleLikeRepository
+                .findByUserIdOrderByCreatedAtDesc(user.getId())
+                .stream()
+                .map(ArticleLike::getArticle)
+                .filter(article -> article.getStatus() == ArticleStatus.PUBLISHED)
                 .map(article -> mapToResponse(article, false))
                 .toList();
     }
