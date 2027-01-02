@@ -20,6 +20,7 @@ const [commentLoading, setCommentLoading] = useState(false);
 const [commentBusy, setCommentBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [likedLoading, setLikedLoading] = useState(false);
+  const [likedError, setLikedError] = useState("");
   const [profile, setProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
@@ -76,7 +77,6 @@ const [commentBusy, setCommentBusy] = useState(false);
   useEffect(() => {
     if (activeTab === "Explore Articles") {
       fetchArticles();
-      fetchLikedArticles();
     }
 
 
@@ -236,7 +236,7 @@ const searchArticles = async () => {
 
   const fetchLikedArticles = async () => {
     setLikedLoading(true);
-    setError("");
+    setLikedError("");
 
     try {
       const data = await readerRequest("/liked-articles");
@@ -255,7 +255,7 @@ const searchArticles = async () => {
         ...likedStatus,
       }));
     } catch (err) {
-      setError(err.message);
+      setLikedError(err.message);
     } finally {
       setLikedLoading(false);
     }
@@ -747,9 +747,10 @@ const searchArticles = async () => {
           {activeTab === "Liked Articles" && !selectedArticle && (
             <>
               {likedLoading && <p>Loading liked articles...</p>}
+              {likedError && <p className="error-message" role="alert">{likedError}</p>}
 
               {!likedLoading &&
-                !error &&
+                !likedError &&
                 likedArticleList.length === 0 && (
                   <div className="reader-placeholder">
                     <h3>No Liked Articles Yet</h3>
